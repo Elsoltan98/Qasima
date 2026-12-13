@@ -15,9 +15,13 @@ import { invoices, paymentLinks, payments, refunds, webhookEvents } from '../db/
 import { PAYMENT_PROVIDER, type PaymentProvider, type ProviderEvent, type ProviderName } from './provider.js';
 
 type Payment = typeof payments.$inferSelect;
-const isUniqueViolation = (e: unknown) =>
-  (e as { code?: string; cause?: { code?: string } })?.code === '23505' ||
-  (e as { cause?: { code?: string } })?.cause?.code === '23505';
+// Drizzle wraps driver errors (sometimes more than once), so walk the cause chain.
+const isUniqueViolation = (e: unknown): boolean => {
+  for (let err = e as { code?: string; cause?: unknown } | undefined, i = 0; err && i < 5; err = err.cause as typeof err, i++) {
+    if (err.code === '23505') return true;
+  }
+  return false;
+};
 type Refund = typeof refunds.$inferSelect;
 
 @Injectable()
@@ -199,6 +203,9 @@ export class PaymentsService {
   }
 
   private async onRefundUpdated(tx: Tx, e: Extract<ProviderEvent, { type: 'refund.updated' }>) {
+    // Locks are always taken payment first, then refund (same order as refund()), so the two can't deadlock.
+    const [payment] = await tx.select().from(payments).where(eq(payments.providerPaymentId, e.providerPaymentId)).for('update');
+    if (!payment) return;
     const [existing] = await tx.select().from(refunds).where(eq(refunds.providerRefundId, e.providerRefundId)).for('update');
     if (existing) {
       if (existing.status === 'pending' && e.status !== 'pending') {
@@ -208,8 +215,6 @@ export class PaymentsService {
       return;
     }
     // A refund issued from the provider's own dashboard: record it so our books match.
-    const [payment] = await tx.select().from(payments).where(eq(payments.providerPaymentId, e.providerPaymentId));
-    if (!payment) return;
     const [created] = await tx
       .insert(refunds)
       .values({
@@ -313,6 +318,8 @@ export class PaymentsService {
     }
 
     return this.db.transaction(async (tx) => {
+      // Payment first, then refund: the same lock order as reserve() and the webhook handler.
+      await tx.select({ id: payments.id }).from(payments).where(eq(payments.id, reserved.payment.id)).for('update');
       const [r] = await tx.select().from(refunds).where(eq(refunds.id, reserved.refund.id)).for('update');
       // A webhook may already have settled it while we waited for the provider's response.
       if (r.status !== 'pending') return r;
