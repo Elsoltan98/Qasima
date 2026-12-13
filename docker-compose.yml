@@ -1,0 +1,42 @@
+# Runs the whole product locally: `docker compose up --build`, then open http://localhost:3001
+# and sign in with demo@qasima.app / demo-password-2026.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: qasima
+      POSTGRES_PASSWORD: qasima
+      POSTGRES_DB: qasima
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qasima"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    environment:
+      DATABASE_URL: postgres://qasima:qasima@db:5432/qasima
+      JWT_SECRET: ${JWT_SECRET:-local-only-secret-change-me-0123456789abcdef}
+      WEB_ORIGIN: http://localhost:3001
+      APP_URL: http://localhost:3001
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-demo}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      SEED_DEMO: "true"
+      PORT: 4000
+    ports: ["4000:4000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        API_URL: http://api:4000
+    ports: ["3001:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
