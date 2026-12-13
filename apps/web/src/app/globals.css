@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "@fontsource-variable/outfit";
+
+/*
+  Qasima — soft fintech dashboard.
+  Indigo leads (actions, money in), teal and orange support charts and icon tiles,
+  red is reserved for what needs chasing. Paper-white cards on a cool grey ground.
+  The rubber stamp on invoices stays the one loud element.
+*/
+@theme {
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1c2136;        /* text */
+  --color-ink-soft: #5b6178;   /* secondary text */
+  --color-ink-faint: #9aa0b4;  /* tertiary text, placeholders */
+  --color-paper: #ffffff;
+  --color-desk: #f5f6fa;       /* page ground */
+  --color-rule: #eceef4;
+  --color-rule-strong: #dcdfe8;
+
+  --color-stamp: #5a5cf2;      /* brand indigo */
+  --color-stamp-soft: #eef0ff;
+  --color-stamp-deep: #4446d9;
+  --color-teal: #14b4c6;
+  --color-teal-soft: #e3f7f9;
+  --color-orange: #f5894a;
+  --color-orange-soft: #fff1e8;
+  --color-alarm: #e5484d;
+  --color-alarm-soft: #fdecee;
+  --color-money: #1fa971;
+  --color-money-soft: #e4f6ee;
+  --color-wait: #d9822b;
+  --color-wait-soft: #fdf1e3;
+
+  --radius-sheet: 8px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--color-desk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 2px solid var(--color-stamp);
+  outline-offset: 2px;
+}
+
+@keyframes stamp-in {
+  0% { transform: rotate(-9deg) scale(1.6); opacity: 0; }
+  60% { transform: rotate(-9deg) scale(0.96); opacity: 1; }
+  100% { transform: rotate(-9deg) scale(1); opacity: 1; }
+}
+.stamp-press { animation: stamp-in 380ms cubic-bezier(.2,.9,.3,1.2) both; }
+
+@keyframes rise { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rise { animation: rise 180ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
