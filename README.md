@@ -59,6 +59,7 @@ apps/
 With Docker:
 
 ```bash
+cp .env.example .env          # set POSTGRES_PASSWORD and JWT_SECRET (openssl rand -hex 32)
 docker compose up --build
 # open http://localhost:3001 and choose "Sign in as Qahwa & Co."
 ```
@@ -67,7 +68,7 @@ Without Docker (Node 22, PostgreSQL 16):
 
 ```bash
 cd apps/api
-cp .env.example .env          # point DATABASE_URL at your database
+cp .env.example .env          # set DATABASE_URL and JWT_SECRET
 npm install
 npm run db:migrate
 npm run db:seed               # demo merchant: demo@qasima.app / demo-password-2026
@@ -99,7 +100,7 @@ npm test            # unit: VAT arithmetic, ZATCA TLV encoding, Stripe signature
 npm run test:e2e    # e2e on Postgres: auth and token rotation, tenancy, numbering, checkout, webhooks, refunds, PDFs
 ```
 
-The e2e suite uses `TEST_DATABASE_URL` (default `postgres://qasima:qasima@localhost:5432/qasima_test`) and rebuilds the schema from the migrations before each file.
+The e2e suite uses `TEST_DATABASE_URL` (default `postgres://localhost:5432/qasima_test`; CI sets it) and rebuilds the schema from the migrations before each file.
 
 ## Not built yet
 

@@ -16,13 +16,14 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: qasima
-          POSTGRES_PASSWORD: qasima
           POSTGRES_DB: qasima_test
+          # Throwaway container that only lives for this job, so no password is needed.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U qasima" --health-interval 3s --health-retries 20
     env:
-      TEST_DATABASE_URL: postgres://qasima:qasima@localhost:5432/qasima_test
+      TEST_DATABASE_URL: postgres://qasima@localhost:5432/qasima_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
