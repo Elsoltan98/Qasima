@@ -5,9 +5,9 @@
 services:
   db:
     image: postgres:16-alpine
+    env_file: .env  # POSTGRES_PASSWORD
     environment:
       POSTGRES_USER: qasima
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
       POSTGRES_DB: qasima
     ports: ["5432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
@@ -18,14 +18,11 @@ services:
 
   api:
     build: ./apps/api
+    env_file: .env  # JWT_SECRET, PAYMENT_PROVIDER, STRIPE_*
     environment:
       DATABASE_URL: postgres://qasima:${POSTGRES_PASSWORD}@db:5432/qasima
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
       WEB_ORIGIN: http://localhost:3001
       APP_URL: http://localhost:3001
-      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-demo}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       SEED_DEMO: "true"
       PORT: 4000
     ports: ["4000:4000"]
